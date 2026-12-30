@@ -255,6 +255,14 @@ class Store:
             return None, {"hostname": s["values"]["hostname"], "deleted": c}
         return self._change(user, "delete component", fn)
 
+    def import_csv(self, user, fn):
+        """Save a whole import as one change, with a copy of the inventory from just before it."""
+        def run(data):
+            result = fn(data)
+            self._snapshot("before-import")
+            return result
+        return self._change(user, "import csv", run)
+
     # ---- columns --------------------------------------------------------
     @staticmethod
     def _table(data, table):
