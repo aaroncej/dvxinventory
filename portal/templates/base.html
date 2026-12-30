@@ -15,7 +15,7 @@
   <nav aria-label="Main">
     {% macro tab(ep, text) %}<a href="{{ url_for(ep) }}"{% if request.endpoint == ep %} aria-current="page"{% endif %}>{{ text }}</a>{% endmacro %}
     {{ tab('servers_page', 'Servers') }}
-    {% if can_edit %}{{ tab('columns_page', 'Columns') }}{% endif %}
+    {% if can_edit %}{{ tab('import_page', 'Import CSV') }}{{ tab('columns_page', 'Columns') }}{% endif %}
     {{ tab('report_page', 'Obsolescence report') }}
     {% if role == 'admin' %}{{ tab('users_page', 'Accounts') }}{% endif %}
   </nav>
