@@ -3,6 +3,8 @@
     python app.py                      start the portal
     python app.py --demo               start with sample data, in its own folder
     python app.py reset-password NAME  give an account a new temporary password
+    python app.py backups              list the copies of the inventory
+    python app.py restore NAME         put one of those copies back
 
 Settings come from the environment: PORT, DATA_FOLDER, HTTPS_CERTIFICATE, HTTPS_KEY.
 """
@@ -22,7 +24,7 @@ def stop(*_):
 
 def main():
     p = argparse.ArgumentParser(description="DVX Server Inventory portal")
-    p.add_argument("command", nargs="?", choices=["run", "reset-password"], default="run")
+    p.add_argument("command", nargs="?", choices=["run", "reset-password", "backups", "restore"], default="run")
     p.add_argument("name", nargs="?")
     p.add_argument("--demo", action="store_true", help="use sample data in a separate folder")
     p.add_argument("--port", type=int)
@@ -50,6 +52,20 @@ def main():
         except Problem as e:
             sys.exit(str(e))
         print(f"Temporary password for {a.name.lower()}: {temp}")
+        return
+
+    if a.command == "backups":
+        print("\n".join(app.extensions["store"].list_backups()) or "No backups yet.")
+        return
+
+    if a.command == "restore":
+        if not a.name:
+            sys.exit("Give the backup's name. To see them all: python app.py backups")
+        try:
+            app.extensions["store"].restore(a.name)
+        except Problem as e:
+            sys.exit(str(e))
+        print(f"Restored {a.name}. The inventory from before this is in the backups too.")
         return
 
     if a.demo:

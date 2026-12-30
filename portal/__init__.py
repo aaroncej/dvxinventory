@@ -1,4 +1,6 @@
 """DVX Server Inventory: the web application."""
+import copy
+import json
 import secrets
 from datetime import timedelta
 from functools import wraps
@@ -7,7 +9,7 @@ from pathlib import Path
 from flask import (Flask, Response, g, jsonify, redirect, render_template, request, session,
                    url_for)
 
-from . import report
+from . import importer, report
 from .store import Problem, Store, today
 from .users import ROLES, Users, check_password_hash
 
@@ -73,6 +75,10 @@ def create_app(folder, https=False):
         if request.path.startswith("/api/"):
             return jsonify(error="Not found."), 404
         return render_template("message.html", text="That page does not exist."), 404
+
+    @app.errorhandler(413)
+    def too_large(e):
+        return jsonify(error="That is too large to send. An import file can be up to 20 MB."), 413
 
     @app.errorhandler(500)
     def broken(e):
@@ -169,6 +175,11 @@ def create_app(folder, https=False):
     def columns_page():
         return render_template("columns.html")
 
+    @app.get("/import")
+    @allow(*EDIT)
+    def import_page():
+        return render_template("import.html")
+
     @app.get("/report")
     @allow(*ANY)
     def report_page():
@@ -241,6 +252,46 @@ def create_app(folder, https=False):
     def column_move(table, cid):
         store.move_column(g.user, table, cid, 1 if body().get("step") == 1 else -1)
         return jsonify(ok=True)
+
+    # ---- CSV import: the browser sends the file at each step, so nothing is kept in between ----
+    def import_request():
+        request.max_content_length = request.max_form_memory_size = importer.MAX_BYTES + 4 * 1024 * 1024
+        file = request.files.get("file")
+        try:
+            options = json.loads(request.form.get("options") or "{}")
+        except ValueError:
+            options = None
+        if file is None or not isinstance(options, dict):
+            raise Problem("Choose a CSV file.")
+        return file.read(), options
+
+    @app.post("/api/import/read")
+    @allow(*EDIT)
+    def import_read():
+        raw, options = import_request()
+        return jsonify(importer.look(store.read(), raw, options.get("header_row")))
+
+    @app.post("/api/import/preview")
+    @allow(*EDIT)
+    def import_preview():
+        raw, options = import_request()
+        data = copy.deepcopy(store.read())
+        stamp = importer.fingerprint(data)
+        plan = importer.build(data, raw, options)
+        return jsonify(stamp=stamp, **importer.preview(plan, data))
+
+    @app.post("/api/import/save")
+    @allow(*EDIT)
+    def import_save():
+        raw, options = import_request()
+
+        def run(data):
+            if importer.fingerprint(data) != options.get("stamp"):
+                raise Problem("Someone changed the inventory after this preview was made. "
+                              "Check the file again to see an up-to-date preview.", 409)
+            plan = importer.build(data, raw, options)
+            return importer.apply(data, plan, options.get("decisions") or {}, str(options.get("name") or "")[:200])
+        return jsonify(store.import_csv(g.user, run))
 
     # ---- accounts API -----------------------------------------------------------
     @app.get("/api/users")

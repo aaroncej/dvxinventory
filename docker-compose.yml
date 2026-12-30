@@ -1,7 +1,7 @@
 # Use this, or the single "docker run" command in SETUP.md. Both give the same result.
 services:
   portal:
-    image: dvx-inventory:1.0
+    image: dvx-inventory:1.2
     container_name: dvx-inventory
     pull_policy: never            # the server has no internet; use the loaded image
     restart: unless-stopped

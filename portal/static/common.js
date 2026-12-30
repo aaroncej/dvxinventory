@@ -20,8 +20,8 @@ export async function api(method, url, body) {
   try {
     r = await fetch(url, {
       method, headers: {'X-CSRF': document.querySelector('meta[name=csrf]').content,
-        ...(body ? {'Content-Type': 'application/json'} : {})},
-      body: body ? JSON.stringify(body) : undefined});
+        ...(body && !(body instanceof FormData) ? {'Content-Type': 'application/json'} : {})},
+      body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined});
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new Error('The portal did not answer. Check your network connection and try again.');
