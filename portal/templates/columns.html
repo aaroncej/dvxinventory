@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Columns{% endblock %}
+{% block main %}
+<div class="head"><h1>Columns</h1></div>
+<p class="muted">Columns set which details you record. Changes apply to every entry straight away.</p>
+<section id="server"></section>
+<section id="component"></section>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='columns.js') }}"></script>{% endblock %}

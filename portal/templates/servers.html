@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Servers{% endblock %}
+{% block main %}
+<div class="head">
+  <h1>Servers</h1>
+  <div class="actions">
+    <a class="button" href="/export/inventory.xlsx">Excel, servers and components</a>
+    <a class="button" href="/export/servers.csv">CSV, servers</a>
+    <a class="button" href="/export/components.csv">CSV, components</a>
+    {% if can_edit %}<button class="primary" id="add">Add server</button>{% endif %}
+  </div>
+</div>
+<div class="bar">
+  <input type="search" id="q" placeholder="Search servers and components" aria-label="Search servers and components">
+  <span class="muted" id="count"></span>
+</div>
+<div class="scroll"><table id="list"></table></div>
+<div id="more"></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='servers.js') }}"></script>{% endblock %}

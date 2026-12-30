@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Accounts{% endblock %}
+{% block main %}
+<div class="head"><h1>Accounts</h1><div class="actions"><button class="primary" id="add">Add account</button></div></div>
+<p class="muted">The server team can change the inventory. Obsolescence managers can view it and take reports. Administrators can also manage accounts.</p>
+<div class="scroll"><table id="list"></table></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='users.js') }}"></script>{% endblock %}

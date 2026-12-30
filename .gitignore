@@ -1,0 +1,15 @@
+# Inventory data, accounts and keys stay out of git
+/data/
+secret.key
+*.pem
+*.key
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+
+# Built images
+*.tar
+*.tar.gz

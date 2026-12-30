@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% block title %}Obsolescence report{% endblock %}
+{% block main %}
+<div class="head">
+  <h1>Obsolescence report</h1>
+  <div class="actions">
+    <a class="button" id="csv">CSV extract</a>
+    <a class="button" id="xlsx">Excel extract</a>
+    <button id="print">Print or save as PDF</button>
+  </div>
+</div>
+<form class="filters" id="filters">
+  <label>Expiry
+    <select id="window">
+      <option value="all">Any date</option>
+      <option value="expired">Already expired</option>
+      <option value="30">Next 30 days</option>
+      <option value="90">Next 90 days</option>
+      <option value="91-180">91 to 180 days</option>
+      <option value="180">Next 180 days</option>
+      <option value="365">Next 365 days</option>
+      <option value="later">Over 180 days</option>
+      <option value="nodate">No date recorded</option>
+      <option value="custom">Choose dates</option>
+    </select></label>
+  <span id="range" hidden>
+    <label>From <input type="date" id="from"></label>
+    <label>To <input type="date" id="to"></label>
+  </span>
+  <span id="choices"></span>
+  <label>Search <input type="search" id="q" placeholder="Application, version, server"></label>
+  <label class="check"><input type="checkbox" id="retired"> Include decommissioned</label>
+  <button type="button" class="link" id="clear">Clear filters</button>
+</form>
+<p class="applied" id="applied"></p>
+<div class="tiles" id="tiles"></div>
+<div class="charts">
+  <section class="card" id="group-card">
+    <div class="chart-head"><h2 id="group-title"></h2>
+      <div class="actions"><label>Graph by <select id="group"></select></label><button id="group-png">Save as image</button></div></div>
+    <div id="group-chart"></div>
+    <details><summary>Show the numbers</summary><div class="scroll"><table id="group-table"></table></div></details>
+  </section>
+  <section class="card" id="month-card">
+    <div class="chart-head"><h2>Expiries by month, next 24 months</h2><div class="actions"><button id="month-png">Save as image</button></div></div>
+    <div id="month-chart"></div>
+    <p class="muted" id="month-note"></p>
+    <details><summary>Show the numbers</summary><div class="scroll"><table id="month-table"></table></div></details>
+  </section>
+</div>
+<div class="head"><h2>Applications and dates <span class="muted" id="count"></span></h2></div>
+<div class="scroll"><table id="list"></table></div>
+<div id="more"></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='report.js') }}"></script>{% endblock %}

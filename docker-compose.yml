@@ -1,0 +1,16 @@
+# Use this, or the single "docker run" command in SETUP.md. Both give the same result.
+services:
+  portal:
+    image: dvx-inventory:1.0
+    container_name: dvx-inventory
+    pull_policy: never            # the server has no internet; use the loaded image
+    restart: unless-stopped
+    ports:
+      - "8080:8080"               # change the first number to use another port
+    environment:
+      TZ: UTC                     # your time zone, for example Asia/Singapore
+    volumes:
+      - dvx-inventory-data:/data
+volumes:
+  dvx-inventory-data:
+    name: dvx-inventory-data
