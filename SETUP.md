@@ -5,13 +5,13 @@ It is for 64-bit Intel or AMD servers. On Windows, Docker must be set to run Lin
 
 ## 1. Load the image
 
-Copy `dvx-inventory-1.1-amd64.tar.gz` to the server, then run this in the same folder:
+Copy `dvx-inventory-1.2-amd64.tar.gz` to the server, then run this in the same folder:
 
-    docker load -i dvx-inventory-1.1-amd64.tar.gz
+    docker load -i dvx-inventory-1.2-amd64.tar.gz
 
 ## 2. Try it with sample data (optional)
 
-    docker run -d --name dvx-demo -p 8081:8080 dvx-inventory:1.1 --demo
+    docker run -d --name dvx-demo -p 8081:8080 dvx-inventory:1.2 --demo
 
 Open `http://SERVER-NAME:8081`. Sign in as `serverteam` or `obsolescence`; both use `demo-password`.
 Sample support dates are for illustration, so check real ones with the vendor. To remove the demo:
@@ -22,7 +22,7 @@ Sample support dates are for illustration, so check real ones with the vendor. T
 
 Put your time zone in place of `UTC`, for example `Asia/Singapore`. The report uses it to decide what "today" is.
 
-    docker run -d --name dvx-inventory --restart unless-stopped -p 8080:8080 -e TZ=UTC -v dvx-inventory-data:/data dvx-inventory:1.1
+    docker run -d --name dvx-inventory --restart unless-stopped -p 8080:8080 -e TZ=UTC -v dvx-inventory-data:/data dvx-inventory:1.2
 
 (Or edit `docker-compose.yml` from the source zip and run `docker compose up -d`.)
 
@@ -63,8 +63,8 @@ comparing, but different names for one product, such as Apache and httpd, are no
 
 To undo an import, find its copy and put it back. This also undoes any change made after the import:
 
-    docker exec dvx-inventory ls /data/backups
-    docker exec dvx-inventory cp /data/backups/before-import-DATE-TIME.json /data/inventory.json
+    docker exec dvx-inventory python app.py backups
+    docker exec dvx-inventory python app.py restore before-import-DATE-TIME.json
 
 ## Where the data is
 
@@ -93,7 +93,7 @@ Install a new version: `docker load` the new file, `docker rm -f dvx-inventory`,
 ## Turn on HTTPS (recommended before real use)
 
 Without HTTPS, passwords cross your network unencrypted. Get a certificate for the server's name from your IT
-team, put `cert.pem` and `key.pem` in a folder on the server, and add this to the command in step 3, before `dvx-inventory:1.1`:
+team, put `cert.pem` and `key.pem` in a folder on the server, and add this to the command in step 3, before `dvx-inventory:1.2`:
 
     -v /path/to/that/folder:/certs:ro -e HTTPS_CERTIFICATE=/certs/cert.pem -e HTTPS_KEY=/certs/key.pem
 
@@ -103,27 +103,37 @@ Then open `https://SERVER-NAME:8080`. The portal runs as user 10001, which must 
 
 `dvx-inventory-source.zip` holds the source. On a computer with internet access, build and save a new image:
 
-    docker build --platform linux/amd64 -t dvx-inventory:1.2 .
-    docker save dvx-inventory:1.2 | gzip > dvx-inventory-1.2-amd64.tar.gz
+    docker build --platform linux/amd64 -t dvx-inventory:1.3 .
+    docker save dvx-inventory:1.3 | gzip > dvx-inventory-1.3-amd64.tar.gz
 
 `python -m pytest` runs the tests (needs `pip install -r requirements.txt pytest`).
 
+## Security scans
+
+The image holds only Python, the portal and the libraries they use. It has no shell, so `docker exec ... sh`, `ls` and
+`cp` don't work in it; use the `python app.py` commands in this guide.
+
+New flaws are published all the time, so scan the image again regularly, and rebuild it with `--pull --no-cache`
+to pick up fixes. On a computer with internet access:
+
+    docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image dvx-inventory:1.2
+
 ## Run it on a Mac with Docker Desktop
 
-Use `dvx-inventory-1.1-arm64-mac.tar.gz`, which is for Apple silicon (M1 or later). It is the same portal as
+Use `dvx-inventory-1.2-arm64-mac.tar.gz`, which is for Apple silicon (M1 or later). It is the same portal as
 the server image, but the two files are not interchangeable. Start Docker Desktop, then in Terminal:
 
     cd ~/Downloads
-    docker load -i dvx-inventory-1.1-arm64-mac.tar.gz
+    docker load -i dvx-inventory-1.2-arm64-mac.tar.gz
 
 If Safari has already unpacked the download, its name ends in `.tar`. Use that name; it loads the same way.
 
 With sample data, at http://localhost:8081 (sign-ins are in step 2):
 
-    docker run -d --name dvx-demo -p 127.0.0.1:8081:8080 dvx-inventory:1.1-arm64 --demo
+    docker run -d --name dvx-demo -p 127.0.0.1:8081:8080 dvx-inventory:1.2-arm64 --demo
 
 With your own data, at http://localhost:8080 (the first password is in `docker logs dvx-inventory`):
 
-    docker run -d --name dvx-inventory --restart unless-stopped -p 127.0.0.1:8080:8080 -e TZ=UTC -v dvx-inventory-data:/data dvx-inventory:1.1-arm64
+    docker run -d --name dvx-inventory --restart unless-stopped -p 127.0.0.1:8080:8080 -e TZ=UTC -v dvx-inventory-data:/data dvx-inventory:1.2-arm64
 
 `127.0.0.1` keeps it reachable from the Mac only. The Mac and the server each keep their own data.

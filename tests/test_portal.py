@@ -137,3 +137,27 @@ def test_filters_and_extracts_agree(ed):
     assert ws["E2"].value.date() == date(2027, 1, 5)
     wb = load_workbook(io.BytesIO(ed("GET", "/export/inventory.xlsx").data))
     assert wb["Servers"].max_row == 3 and wb["Components"].max_row == 3
+
+
+def test_restore_backup(app, ed, monkeypatch, capsys):
+    import app as cli
+    store = app.extensions["store"]
+    add(ed, "keep")
+    store._snapshot("before-import")
+    add(ed, "extra")
+    name = next(n for n in store.list_backups() if n.startswith("before-import"))
+    monkeypatch.setenv("DATA_FOLDER", str(store.folder))
+
+    def run(*args):
+        monkeypatch.setattr("sys.argv", ["app.py", *args])
+        cli.main()
+        return capsys.readouterr().out
+
+    assert name in run("backups")
+    run("restore", name)
+    hosts = [s["values"]["hostname"] if "values" in s else s["hostname"] for s in store.read()["servers"]]
+    assert hosts == ["keep"]  # the running portal notices the change
+    assert any(n.startswith("before-restore") for n in store.list_backups())
+    for bad in ("../inventory.json", "nope.json"):
+        with pytest.raises(SystemExit):
+            run("restore", bad)

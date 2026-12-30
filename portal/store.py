@@ -359,6 +359,19 @@ class Store:
             self.backups.mkdir(exist_ok=True)
             shutil.copy2(self.file.path, self.backups / f"{why}-{datetime.now():%Y%m%d-%H%M%S}.json")
 
+    def list_backups(self):
+        """Names of the copies, oldest first."""
+        return [p.name for p in sorted(self.backups.glob("*.json"), key=lambda p: (p.stat().st_mtime, p.name))]
+
+    def restore(self, name):
+        if name not in self.list_backups():
+            raise Problem(f"There is no backup called {name}.")
+        with self.file.lock:
+            data = json.loads((self.backups / name).read_text(encoding="utf-8"))
+            self._snapshot("before-restore")
+            self.file.save(data)
+            self._log("command line", "restore backup", {"backup": name})
+
     def move_column(self, user, table, id, step):
         def fn(data):
             cols = self._table(data, table)
